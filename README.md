@@ -14,6 +14,8 @@
 4. Project settings > Your apps > أيقونة الويب `</>` > سجّل تطبيق، وانسخ كائن `firebaseConfig`.
 5. الصقه في `config.js` مكان `null`.
 
-## الخط
+## الخطوط
 
-Arabic Pixel 2 من AlexClay، رخصة CC0. الملفات الأصلية في `fonts/`.
+- العربي: A Farhood (نسخة معدّلة لإصلاح بعض الحروف)، مستخدم بإذن صاحب الحقوق.
+- الإنجليزي والأرقام: Veteran Typewriter من Cpr.Sparhelt، رخصته في `fonts/`.
+- احتياطي: Arabic Pixel 2 من AlexClay، رخصة CC0.
