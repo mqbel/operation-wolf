@@ -237,7 +237,8 @@ function close(input,target){const a=canon(digW(input)),b=canon(digW(target));if
 function rnd(seed){let x=parseInt(hsh(seed),36)||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return((x>>>0)%10000)/10000}}
 function shuffleSeed(arr,seed){const r=rnd(seed),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const DIGW=['صفر','واحد','اثنان','ثلاثة','اربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
-const lockClue=code=>'رمز القفل '+String(code).replace(/\D/g,'').split('').map(d=>DIGW[+d]).join(' ');
+const lockClue=code=>{const d=String(code||'').replace(/\D/g,'');return d?'رمز القفل '+d.split('').map(x=>DIGW[+x]).join(' '):'الوثيقة عند الذئب نفسه'};
+const NOLOCK='الوثيقة عند الذئب نفسه';
 
 function cipherHTML(W,type,vis,size,anim){
  const T=TYPES[type]||{cls:type};let k=0;
@@ -274,9 +275,9 @@ const DEFAULT_PUZZLES=[
  {type:'morse',mode:'shared',shift:0,points:120,clue:'القسم يراقبنا',hint:'استمعوا للصوت'},
  {type:'grid',mode:'split',shift:0,points:120,clue:'غيروا الشفرة فورا',hint:'الرقم الأول صف والثاني عمود'},
  {type:'keyboard',mode:'shared',shift:0,points:120,clue:'الخط القديم يحمينا',hint:'جهاز على مكتبك كل يوم'},
- {type:'musnad',mode:'split',shift:0,points:150,clue:lockClue('374'),hint:'خط مملكة سبأ'}
+ {type:'musnad',mode:'split',shift:0,points:150,clue:lockClue(''),hint:'خط مملكة سبأ'}
 ];
-const DEFAULT_CFG={word:'الحارس الليلي',place:'مكتب الاستقبال',lock:'374',t1:150,t2:240};
+const DEFAULT_CFG={word:'الحارس الليلي',place:'مكتب الاستقبال',lock:'',t1:150,t2:240};
 const COLORS=['#ff2d55','#38bdf8','#ffd23d','#b48cff'];
 const TEAM_NAMES=['وحدة الصقر','وحدة الفهد','وحدة النمر','وحدة العقاب'];
 const BRIEF='إلى: قسم BSD — سري للغاية\n\nالجاسوس المعروف باسم «الذئب» سرق وثيقة الحلفاء وخبّأها.\nسيرسل الليلة 8 رسائل مشفرة إلى قيادته، وكل رسالة تحمل حروفاً من هويته الحقيقية.\nاعترضوا رسائله، حدّدوا نوع التشفير، وفكّوه.\nاكشفوا هوية الذئب واعثروا عليه قبل الفجر.\n\n— القيادة العليا، 1942';
@@ -427,7 +428,7 @@ function lobbyHTML(){
   <div class="card" style="display:grid;gap:14px;align-content:start"><h3>القرعة والبدء</h3>
    <label style="max-width:220px">عدد الوحدات<select id="tc">${[1,2,3,4].map(n=>`<option ${n===S.teams.length?'selected':''}>${n}</option>`).join('')}</select></label>
    <p class="mut">${players.length} عميل في ${S.teams.length} ${S.teams.length>2?'وحدات':S.teams.length===2?'وحدتين':'وحدة'}. ${P.length} رسائل، تقريباً ${Math.round((4+3*(CFG.t1/60+.7)+(P.length-3)*(CFG.t2/60+.7)+15))} دقيقة.</p>
-   <p class="mut">هوية الذئب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b></p>
+   <p class="mut">هوية الذئب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ${CFG.lock?` ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b>`:''}</p>
    <div class="row"><button class="pri" data-act2="draw" ${drawing?'disabled':''}>اسحب القرعة</button><button data-act2="startgame" ${drawing?'disabled':''}>ابدأ العملية</button></div>
   </div>
  </div>
@@ -444,11 +445,11 @@ function cfgHTML(){
  <div class="set">
   <label>هوية الذئب الحقيقية<input data-cfg="word" value="${esc(CFG.word)}"></label>
   <label>مكان الصندوق (ملاحظة لك)<input data-cfg="place" value="${esc(CFG.place)}"></label>
-  <label>رمز القفل<input data-cfg="lock" inputmode="numeric" maxlength="6" value="${esc(CFG.lock)}"></label>
+  <label>رمز القفل (اختياري)<input data-cfg="lock" inputmode="numeric" maxlength="6" value="${esc(CFG.lock)}"></label>
   <label>مؤقت المرحلة 1 (ثانية)<input data-cfg="t1" type="number" min="30" step="15" value="${CFG.t1}"></label>
   <label>مؤقت المرحلة 2 والذروة (ثانية)<input data-cfg="t2" type="number" min="30" step="15" value="${CFG.t2}"></label>
  </div>
- <p class="mut">الرسالة الأخيرة تنكتب تلقائياً من رمز القفل: «${esc(lockClue(CFG.lock))}»</p>
+ <p class="mut">الرسالة الأخيرة تنكتب تلقائياً: «${esc(lockClue(CFG.lock))}»${CFG.lock?'':' (بدون قفل)'}</p>
  <div><h3 style="margin-bottom:8px">توزيع الحروف (${L.length} حرف على ${P.length} رسائل)</h3><div class="row">${dist.map((d,i)=>`<span class="badge" style="color:var(--grn);font-size:20px">${i+1}: ${d.map(x=>x.c).join(' ')||'—'}</span>`).join('')}</div>
  ${L.length<P.length?'<p style="color:var(--red);font-weight:700;margin-top:8px">عدد الحروف أقل من عدد الرسائل. اختر هوية أطول.</p>':''}</div></div>`;
 }
@@ -523,14 +524,14 @@ function renderHostFinale(){
  const f=S.finale;
  app.innerHTML=headerHTML()+`<main class="wrap"><div class="paper" style="display:grid;gap:18px;text-align:center;padding:32px">
   <div class="row" style="justify-content:space-between"><span class="tele">FINAL INTERCEPT · DAWN</span><span class="stamp">الذروة</span></div>
-  <h1 style="font-size:44px">من هو الذئب؟</h1><p style="font-size:20px">رتّبوا حروف الخزنة على جوالاتكم واكشفوا هويته، ثم اعثروا عليه وافتحوا الصندوق.</p>
+  <h1 style="font-size:44px">من هو الذئب؟</h1><p style="font-size:20px">رتّبوا حروف الخزنة على جوالاتكم واكشفوا هويته، ثم اعثروا عليه${CFG.lock?' وافتحوا الصندوق':' واستعيدوا الوثيقة'}.</p>
   <span class="timer" id="timer" style="margin:auto">00:00</span>
   ${f.intel?`<p class="mut">ورقة استخبارات لـ ${esc(S.teams[f.intel.t].name)}: حرفين في مكانهم الصحيح.</p>`:''}
  </div>
  <div class="tgrid" style="margin-top:18px">${S.teams.map((t,i)=>{const fd=f.found.find(x=>x.t===i);return `<div class="unit" style="--c:${t.color}"><div class="row" style="justify-content:space-between"><span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span></div>
   <div class="step ${fd?'done':''}">${fd?`كشفوا الهوية بعد ${fmt(Math.floor(fd.ms/1000))}${f.found[0].t===i?' (أولاً)':''}`:'يرتّبون الحروف…'}</div>
   <button class="pri" data-act="win" data-t="${i}">${esc(t.name)} أحضرت الوثيقة</button></div>`}).join('')}</div>
- <p class="mut" style="text-align:center;margin-top:14px">الهوية: ${esc(CFG.word)} · المكان: ${esc(CFG.place)} · القفل: ${esc(CFG.lock)} (تظهر لك بس)</p></main>`;
+ <p class="mut" style="text-align:center;margin-top:14px">الهوية: ${esc(CFG.word)} · المكان: ${esc(CFG.place)}${CFG.lock?' · القفل: '+esc(CFG.lock):''} (تظهر لك بس)</p></main>`;
 }
 function renderFinal(host){
  const w=S.winner;const t=w!=null?S.teams[w]:null;
@@ -580,7 +581,7 @@ app.addEventListener('change',e=>{
 app.addEventListener('input',e=>{
  const t=e.target;if(!isHost()||!S)return;
  if(t.dataset.cfg){const k=t.dataset.cfg;CFG[k]=(k==='t1'||k==='t2')?Math.max(30,+t.value||150):t.value;
-  if(k==='lock'&&P.length){const last=P[P.length-1];if(!last.clue||norm(last.clue).startsWith('رمز القفل'))last.clue=lockClue(t.value)}saveHost();return}
+  if(k==='lock'&&P.length){const last=P[P.length-1];if(!last.clue||norm(last.clue).startsWith('رمز القفل')||last.clue===NOLOCK)last.clue=lockClue(t.value)}saveHost();return}
  const pz=t.closest&&t.closest('.pz');if(!pz||!t.dataset.f)return;
  const i=+pz.dataset.i;const f=t.dataset.f;P[i][f]=(f==='points'||f==='shift')?+t.value:t.value;saveHost();
  const pv=document.querySelector(`[data-prev="${i}"]`);if(pv)pv.innerHTML=cipherHTML(encode(P[i]),P[i].type,()=>true,'sm');
@@ -649,7 +650,7 @@ function renderPFinale(t,head){
  const used=new Set(arr.slots.filter(x=>x!=null));
  let k=0;const slotsH=f.wl.map(len=>'<div class="sw">'+Array.from({length:len},()=>{const s=k++;const id=arr.slots[s];return `<button class="slot ${fixed[s]!=null?'fx':''}" data-slot="${s}" aria-label="خانة ${s+1}">${id!=null?esc(tm.letters[id].c):''}</button>`}).join('')+'</div>').join('');
  const archive=`<div class="card"><h3 style="margin-bottom:8px">أرشيف الرسائل المفكوكة</h3><div class="archive">${S.log.map(x=>`<div><span>${x.i+1}</span><b>${esc(x.clue)}</b></div>`).join('')||'<p class="mut">فاضي</p>'}</div></div>`;
- if(found){app.innerHTML=`<div class="ph">${head}<div class="paper" style="text-align:center;display:grid;gap:12px;padding:26px"><span class="stamp" style="justify-self:center">تم الكشف</span><p>الذئب هو</p><h1 style="font-size:40px">${esc(arr.slots.map(id=>id!=null?tm.letters[id].c:'').join(''))}</h1><p class="kufi" style="font-size:22px">اعثروا عليه قبل الفجر! افتحوا الصندوق برمز القفل من الرسالة الأخيرة.</p></div>${archive}</div>`;return}
+ if(found){app.innerHTML=`<div class="ph">${head}<div class="paper" style="text-align:center;display:grid;gap:12px;padding:26px"><span class="stamp" style="justify-self:center">تم الكشف</span><p>الذئب هو</p><h1 style="font-size:40px">${esc(arr.slots.map(id=>id!=null?tm.letters[id].c:'').join(''))}</h1><p class="kufi" style="font-size:22px">اعثروا عليه قبل الفجر واستعيدوا الوثيقة!</p></div>${archive}</div>`;return}
  app.innerHTML=`<div class="ph">${head}
   <div class="paper" style="display:grid;gap:14px;padding:18px"><div class="row" style="justify-content:space-between"><span class="tele">DAWN</span><span class="stamp">الذروة</span></div>
    <h2>من هو الذئب؟</h2><p>اضغط الحرف عشان تحطه في أول خانة فاضية، واضغط الخانة عشان ترجّعه.</p>
