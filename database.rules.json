@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "fox": {
+      ".read": true,
+      "game":    { ".write": true },
+      "host":    { ".write": true },
+      "players": { "$p": { ".write": true, ".validate": "newData.val() == null || newData.child('n').isString() && newData.child('n').val().length <= 40" } },
+      "answers": { "$a": { ".write": true } }
+    },
+    "$other": { ".read": false, ".write": false }
+  }
+}
