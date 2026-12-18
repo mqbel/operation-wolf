@@ -180,6 +180,19 @@ table.gk td{background:#020604;color:var(--grn)}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#020604;color:var(--grn);padding:10px 18px;border-radius:2px;z-index:9;font-weight:600;border:1px solid var(--grn);box-shadow:0 0 20px #3dff8f44}
 .hide{display:none!important}
+.trn{display:grid;gap:16px}
+.trn .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.trn .st{border:1px solid var(--grn);padding:16px;display:grid;gap:6px;background:#3dff8f0d;box-shadow:inset 0 0 20px #3dff8f14}
+.trn .st b{font:44px var(--px);color:var(--grn);text-shadow:0 0 10px #3dff8f88}
+.trn .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.trn .tcell{border:1px solid var(--line);padding:10px 12px;display:grid;gap:6px;background:#0206048c}
+.trn .tcell h4{color:var(--grn);font:20px var(--px)}
+.trn .tcell .sig{color:var(--mut);font-size:14px}
+.trn .dots{display:flex;gap:8px;justify-content:center}
+.trn .dots i{width:10px;height:10px;border:1px solid var(--grn)}
+.trn .dots i.on{background:var(--grn);box-shadow:0 0 8px var(--grn)}
+.trn ul{display:grid;gap:10px;padding-inline-start:22px;font-size:19px}
+@media(max-width:600px){.trn .tgrid{grid-template-columns:1fr}.trn .st b{font-size:34px}}
 .mlamp{display:inline-flex;align-items:center;gap:10px;font:20px var(--px);color:var(--mut)}
 .mlamp::before{content:"";width:22px;height:22px;border-radius:50%;background:#3a0d16;border:2px solid #ff2d5588;transition:background .03s,box-shadow .03s}
 .mlamp.on::before{background:#ff2d55;box-shadow:0 0 18px #ff2d55,0 0 40px #ff2d5588}
@@ -386,6 +399,9 @@ function logRound(){const r=S.round;if(!r||!r.started)return;if(!S.log.some(x=>x
 const hostActions={
  intro(){S.phase='intro';save();renderHost()},
  brief(){S.phase='brief';save();renderHost()},
+ train(){S.phase='train';S.ts=0;S.tTypes=[...new Set(P.map(p=>p.type))];keyClick();save();renderHost()},
+ tnext(){S.ts=Math.min(TRAIN_N-1,(S.ts||0)+1);keyClick();carriage();save();renderHost()},
+ tprev(){S.ts=Math.max(0,(S.ts||0)-1);save();renderHost()},
  endop(){if(!confirmBox('إنهاء العملية والرجوع للتجهيز؟'))return;hostActions.again()},
  restart(){if(!confirmBox('إعادة العملية من البداية؟'))return;hostActions.again();startGame()},
  go(){loadRound(0)},
@@ -441,9 +457,10 @@ function headerHTML(){
 }
 function renderHost(){
  if(!S)return;
- ambience(['intro','brief','play','finale'].includes(S.phase));
+ ambience(['intro','brief','train','play','finale'].includes(S.phase));
  if(S.phase==='intro')return renderIntro(true);
  if(S.phase==='brief')return renderBrief(true);
+ if(S.phase==='train')return renderTrain(true);
  if(S.phase==='play'&&S.round)return renderHostPlay();
  if(S.phase==='finale')return renderHostFinale();
  if(S.phase==='final')return renderFinal(true);
@@ -515,12 +532,44 @@ function howHTML(){
  return `<div class="card" style="display:grid;gap:18px"><h2>أنواع الشفرات</h2><p class="mut">مثال: كلمة «الرياض» بكل شفرة. «موزّعة» تعني كل عضو يشوف جزء من الرموز، وواحد بس يمسك جدول المفتاح.</p>
  ${Object.entries(TYPES).map(([k,t])=>`<div style="display:grid;gap:8px;border-bottom:1px solid #0001;padding-bottom:14px"><h3>${t.n}</h3><div class="prev">${cipherHTML(encode({...ex,type:k}),k,()=>true,'sm')}</div></div>`).join('')}</div>`;
 }
+const SIGNS={reverse:'حروف عربية عادية بس مكتوبة بالعكس',position:'أرقام من 1 إلى 28',caesar:'حروف عربية مالها معنى، كأنها مزاحة',atbash:'حروف عربية مقلوبة من آخر الأبجدية',abjad:'أرقام كبيرة مثل 1، 10، 100، 1000',morse:'نقاط وشرطات، وتسمعونها صوت',grid:'أرقام من خانتين مثل 23',keyboard:'حروف إنجليزية',musnad:'رموز قديمة غريبة'};
+const TRAIN_N=4;
+function trainHTML(i){
+ const used=(S.tTypes&&S.tTypes.length?S.tTypes:[...new Set((typeof P!=='undefined'&&P||[]).map(p=>p.type))]).filter(k=>TYPES[k]);
+ const ex={clue:'الرياض',shift:3};
+ const slides=[
+ ()=>`<h2>تذكير من معسكر التدريب</h2><p style="font-size:19px">مثل ما تدربتوا يا عملاء ${esc(UNIT())}: كل رسالة نعترضها نتعامل معها بخطوتين.</p>
+  <div class="steps"><div class="st"><b>1</b><h3>حدّد نوع الشفرة</h3><p class="mut">شوف شكل الرموز واختر نوعها من القائمة في جوالك.</p></div>
+  <div class="st"><b>2</b><h3>فكّ الشفرة</h3><p class="mut">يطلع لكم جدول المفتاح، تفكّون الرموز وتكتبون الرسالة.</p></div>
+  <div class="st"><b>3</b><h3>اجمع الحروف</h3><p class="mut">كل رسالة تفكّونها تعطيكم حروف سرية من هوية الذئب.</p></div></div>`,
+ ()=>`<h2>الخطوة 1: اعرف نوع الشفرة</h2><p class="mut">هذي الأنواع اللي بيستخدمها الذئب الليلة. المثال كلمة «الرياض». ركّزوا على شكل الرموز:</p>
+  <div class="tgrid">${used.map(k=>`<div class="tcell"><h4>${TYPES[k].n}</h4><span class="sig">العلامة: ${SIGNS[k]||''}</span><div class="prev">${cipherHTML(encode({...ex,type:k}),k,()=>true,'sm')}</div></div>`).join('')}</div>`,
+ ()=>`<h2>الخطوة 2: فكّ الشفرة</h2><ul>
+  <li>لما تحددون النوع صح، يطلع لكم <b>جدول المفتاح</b> في الجوال.</li>
+  <li>في الرسائل <b>الموزّعة</b>: كل عضو يشوف جزء من الرموز، وواحد بس معه الجدول. تكلّموا واجمعوها.</li>
+  <li>طابقوا كل رمز بحرفه من الجدول، واكتبوا العبارة كاملة وأرسلوها.</li>
+  <li>رسائل المورس تنبث صوت مع لمبة حمراء، وتقدرون تعيدونها من جوالكم.</li></ul>`,
+ ()=>`<h2>قواعد الاشتباك</h2><ul>
+  <li>أول وحدة تحدد نوع الشفرة صح تاخذ <b>+20</b>.</li>
+  <li>اختيار نوع غلط يقفل الوحدة <b>20 ثانية</b>، فلا تخمّنون عشوائي.</li>
+  <li>الأسرع في الفك ياخذ نقاط أكثر، والتلميح ينقص النقاط.</li>
+  <li>في النهاية: رتّبوا الحروف السرية، اكشفوا هوية الذئب، والهوية تدلّكم على مكانه.</li></ul>
+  <p class="kufi glow" style="font-size:24px;text-align:center;color:var(--grn)">الترددات مفتوحة. حظاً موفقاً يا ${esc(UNIT())}.</p>`];
+ return slides[Math.max(0,Math.min(TRAIN_N-1,i))]();
+}
+function renderTrain(host){
+ const i=S.ts||0;
+ app.innerHTML=(host?headerHTML():'')+`<main class="${host?'wrap':'ph'}"><div class="card trn" style="padding:26px">
+  <div class="row" style="justify-content:space-between"><span class="tele">TRAINING · ${i+1}/${TRAIN_N}</span><span class="stamp" style="border-color:var(--red);color:var(--red);mix-blend-mode:normal">للتذكير</span></div>
+  ${trainHTML(i)}<div class="dots">${Array.from({length:TRAIN_N},(_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div></div>
+  ${host?`<div class="row" style="justify-content:center">${i<TRAIN_N-1?'<button class="pri" data-act="tnext">التالي</button>':'<button class="pri" data-act="go">ابدأ الاعتراض</button>'}${i>0?'<button class="gh" data-act="tprev">السابق</button>':'<button class="gh" data-act="brief">رجوع للبرقية</button>'}</div>`:'<p class="mut" style="text-align:center">القيادة تتحكم بالعرض…</p>'}</main>`;
+}
 let briefShown='';
 function renderBrief(host){
  app.innerHTML=(host?headerHTML():'')+`<main class="${host?'wrap':'ph'}"><div class="brief"><div class="paper" style="display:grid;gap:16px;padding:30px">
   <div class="row" style="justify-content:space-between"><span class="tele">TELEGRAM · 1942 · ${esc(UNIT())}</span><span class="stamp">سري للغاية</span></div>
   <p class="tx ${briefShown===S.gid?'':'typing'}" id="btx"></p></div>
-  ${host?'<div class="row" style="justify-content:center"><button class="pri" data-act="go">ابدأ الاعتراض</button><button class="gh" data-act="back">رجوع</button></div>':'<p class="mut" style="text-align:center">بانتظار القيادة تبدأ الاعتراض…</p>'}</div></main>`;
+  ${host?'<div class="row" style="justify-content:center"><button class="pri" data-act="train">تذكير التدريب</button><button class="gh" data-act="go">تخطَّ وابدأ</button></div>':'<p class="mut" style="text-align:center">بانتظار القيادة تبدأ الاعتراض…</p>'}</div></main>`;
  const el=$('#btx');if(briefShown===S.gid){el.textContent=BRIEF();return}
  briefShown=S.gid;const BT=BRIEF();let i=0;const tick=()=>{if(!document.body.contains(el))return;el.textContent=BT.slice(0,++i);{const c=BT[i-1];if(c==='\n')carriage();else if(c!==' ')keyClick()}if(i<BT.length)setTimeout(tick,BT[i-1]==='\n'?520:48);else el.classList.remove('typing')};tick();
 }
@@ -649,6 +698,7 @@ function renderPlayer(){
  if(!S||S.phase==='lobby'){pScreen='wait';app.innerHTML=`<div class="ph">${logoHTML()}<p>العميل <b>${esc(me.n)}</b>، تم تسجيلك.</p>${head||'<div class="card"><p class="kufi" style="font-size:22px">بانتظار القرعة…</p></div>'}${team?'<p class="kufi" style="font-size:20px;text-align:center">بانتظار أوامر القيادة</p>':''}<button class="gh sm" data-pact="rename">تغيير الاسم</button>${canEdit?'<a href="#host" style="text-align:center">فتح شاشة المضيف</a>':''}</div>`;return}
  if(S.phase==='intro'){pScreen='intro';return renderIntro(false)}
  if(S.phase==='brief'){pScreen='brief';return renderBrief(false)}
+ if(S.phase==='train'){pScreen='train';return renderTrain(false)}
  if(S.phase==='final'){pScreen='final';return renderFinal(false)}
  if(t<0){app.innerHTML='<div class="ph"><div class="card"><p class="kufi" style="font-size:22px">العملية بدأت. اطلب من المضيف يضيفك لوحدة.</p></div></div>';return}
  if(S.phase==='finale'){pScreen='finale';return renderPFinale(t,head)}
