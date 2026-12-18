@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>عملية الثعلب</title>
-<meta name="claude:search" content="عملية الثعلب 1942: لعبة فريقين لاعتراض وفك رسائل جاسوس مشفرة بطابع أرشيف الحرب العالمية الثانية. المضيف يعرض الرسائل على الشاشة الكبيرة واللاعبون ينضمون بمسح QR، يحددون نوع التشفير ثم يفكونه ويجمعون حروف هوية الجاسوس. تشبه غرف الهروب ومسابقات Kahoot بشفرات المسند وحساب الجمل وقيصر ومورس.">
+<title>عملية الذئب</title>
+<meta name="claude:search" content="عملية الذئب 1942: لعبة فريقين لاعتراض وفك رسائل جاسوس مشفرة بطابع أرشيف الحرب العالمية الثانية. المضيف يعرض الرسائل على الشاشة الكبيرة واللاعبون ينضمون بمسح QR، يحددون نوع التشفير ثم يفكونه ويجمعون حروف هوية الجاسوس. تشبه غرف الهروب ومسابقات Kahoot بشفرات المسند وحساب الجمل وقيصر ومورس.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Old+South+Arabian&family=VT323&family=Caveat:wght@700&family=IBM+Plex+Sans+Arabic:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -278,14 +278,14 @@ const DEFAULT_PUZZLES=[
 ];
 const DEFAULT_CFG={word:'الحارس الليلي',place:'مكتب الاستقبال',lock:'374',t1:150,t2:240};
 const COLORS=['#ff2d55','#38bdf8','#ffd23d','#b48cff'];
-const TEAM_NAMES=['وحدة الصقر','وحدة الذئب','وحدة النمر','وحدة العقاب'];
-const BRIEF='إلى: قسم BSD — سري للغاية\n\nالجاسوس المعروف باسم «الثعلب» سرق وثيقة الحلفاء وخبّأها.\nسيرسل الليلة 8 رسائل مشفرة إلى قيادته، وكل رسالة تحمل حروفاً من هويته الحقيقية.\nاعترضوا رسائله، حدّدوا نوع التشفير، وفكّوه.\nاكشفوا هوية الثعلب واعثروا عليه قبل الفجر.\n\n— القيادة العليا، 1942';
+const TEAM_NAMES=['وحدة الصقر','وحدة الفهد','وحدة النمر','وحدة العقاب'];
+const BRIEF='إلى: قسم BSD — سري للغاية\n\nالجاسوس المعروف باسم «الذئب» سرق وثيقة الحلفاء وخبّأها.\nسيرسل الليلة 8 رسائل مشفرة إلى قيادته، وكل رسالة تحمل حروفاً من هويته الحقيقية.\nاعترضوا رسائله، حدّدوا نوع التشفير، وفكّوه.\nاكشفوا هوية الذئب واعثروا عليه قبل الفجر.\n\n— القيادة العليا، 1942';
 const STAGES=i=>i<3?'المرحلة 1: الاعتراض':i<7?'المرحلة 2: التصعيد':'الذروة';
 
 /* ---------- قاعدة البيانات ---------- */
 let db=null,canEdit=null;
 const isHost=()=>location.hash==='#host';
-let pid=LOCAL?sessionStorage.getItem('fox-pid'):ls.get('shifra-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);if(LOCAL)try{sessionStorage.setItem('fox-pid',pid)}catch(e){}else ls.set('shifra-pid',pid)}
+let pid=LOCAL?sessionStorage.getItem('wolf-pid'):ls.get('wolf-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);if(LOCAL)try{sessionStorage.setItem('wolf-pid',pid)}catch(e){}else ls.set('wolf-pid',pid)}
 let S=null,stateReady=false;
 
 function slotOf(p){let i=0;const me=S.roster.find(r=>r.p===p);if(!me)return -1;for(const r of S.roster){if(r.p===p)return i;if(r.t===me.t)i++}return -1}
@@ -395,13 +395,13 @@ function setTeamCount(n){n=Math.max(1,Math.min(4,n));while(S.teams.length<n){con
 function startGame(){
  if(P.length<1){toast('أضف رسالة وحدة على الأقل');return}
  for(let i=0;i<S.teams.length;i++)if(!teamSize(i)){toast(`${S.teams[i].name} ما فيها لاعبين. اسحب القرعة أو قلّل عدد الوحدات`);return}
- if(letters(CFG.word).length<P.length){toast('هوية الثعلب لازم يكون عدد حروفها أكثر من عدد الرسائل');return}
+ if(letters(CFG.word).length<P.length){toast('هوية الذئب لازم يكون عدد حروفها أكثر من عدد الرسائل');return}
  S.gid=newGid();S.teams.forEach(t=>{t.score=0;t.letters=[]});S.log=[];S.finale=null;S.winner=null;S.total=P.length;hostActions.brief();
 }
 
-const logoHTML=()=>`<div class="logo"><span class="m">${MUS['ث']+MUS['ع']+MUS['ل']+MUS['ب']}</span>عملية الثعلب</div>`;
+const logoHTML=()=>`<div class="logo"><span class="m">${MUS['ذ']+MUS['ي']+MUS['ب']}</span>عملية الذئب</div>`;
 function headerHTML(){
- return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الثعلب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span><span class="tele">BSD · HOST</span></header>`;
+ return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الذئب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span><span class="tele">BSD · HOST</span></header>`;
 }
 function renderHost(){
  if(!S)return;
@@ -418,7 +418,7 @@ function lobbyHTML(){
  return `<section class="hero"><div class="qr" id="qr"></div><div style="display:grid;gap:12px;position:relative">
   <span class="stamp">سري للغاية</span><h1>قسم BSD: سجّلوا حضوركم</h1><p class="mut" style="font-size:18px">امسح الرمز بكاميرا الجوال واكتب اسمك.</p>
   <span class="url">${esc(JOIN_URL)}</span>
-  <div class="row"><b style="font:72px var(--px)">${players.length}</b><span class="mut">عميل انضم</span></div></div><div class="bgm">${MUS['ث']+MUS['ع']+MUS['ل']+MUS['ب']}</div></section>
+  <div class="row"><b style="font:72px var(--px)">${players.length}</b><span class="mut">عميل انضم</span></div></div><div class="bgm">${MUS['ذ']+MUS['ي']+MUS['ب']}</div></section>
  <div class="grid2" style="margin-top:18px">
   <div class="card" style="display:grid;gap:14px;align-content:start"><h3>العملاء المنضمون</h3>
    <div class="chips">${players.map(pl=>{const r=S.roster.find(x=>x.p===pl.p);const t=r?r.t:-1;return `<span class="pchip"><span class="dot" style="background:${t>=0?S.teams[t].color:'#bbb'}"></span>${esc(pl.n)}<select data-move="${esc(pl.p)}" aria-label="فريق ${esc(pl.n)}"><option value="-1">بدون</option>${S.teams.map((tm,i)=>`<option value="${i}" ${i===t?'selected':''}>${esc(tm.name)}</option>`).join('')}</select><button class="x" data-kick="${esc(pl.p)}" aria-label="حذف ${esc(pl.n)}">✕</button></span>`}).join('')||'<span class="mut">بانتظار أول عميل…</span>'}</div>
@@ -427,7 +427,7 @@ function lobbyHTML(){
   <div class="card" style="display:grid;gap:14px;align-content:start"><h3>القرعة والبدء</h3>
    <label style="max-width:220px">عدد الوحدات<select id="tc">${[1,2,3,4].map(n=>`<option ${n===S.teams.length?'selected':''}>${n}</option>`).join('')}</select></label>
    <p class="mut">${players.length} عميل في ${S.teams.length} ${S.teams.length>2?'وحدات':S.teams.length===2?'وحدتين':'وحدة'}. ${P.length} رسائل، تقريباً ${Math.round((4+3*(CFG.t1/60+.7)+(P.length-3)*(CFG.t2/60+.7)+15))} دقيقة.</p>
-   <p class="mut">هوية الثعلب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b></p>
+   <p class="mut">هوية الذئب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b></p>
    <div class="row"><button class="pri" data-act2="draw" ${drawing?'disabled':''}>اسحب القرعة</button><button data-act2="startgame" ${drawing?'disabled':''}>ابدأ العملية</button></div>
   </div>
  </div>
@@ -439,10 +439,10 @@ function renderTeams(){const el=$('#teams');if(el)el.innerHTML=teamsHTML()}
 function drawQR(){const el=$('#qr');if(!el)return;if(window.QRCode){el.innerHTML='';new QRCode(el,{text:JOIN_URL,width:240,height:240,colorDark:'#1e2419',colorLight:'#ffffff'})}else el.innerHTML='<p>انسخ الرابط</p>'}
 function cfgHTML(){
  const L=letters(CFG.word);const dist=wordDist(CFG.word,P.length);
- return `<div class="card" style="display:grid;gap:16px"><h2>الثعلب والجائزة</h2>
+ return `<div class="card" style="display:grid;gap:16px"><h2>الذئب والجائزة</h2>
  <p class="mut">هذي البيانات تظهر لك أنت بس. اختر هوية خيالية (وظيفة) تدل على مكان الصندوق، وما تشير لزميل حقيقي.</p>
  <div class="set">
-  <label>هوية الثعلب الحقيقية<input data-cfg="word" value="${esc(CFG.word)}"></label>
+  <label>هوية الذئب الحقيقية<input data-cfg="word" value="${esc(CFG.word)}"></label>
   <label>مكان الصندوق (ملاحظة لك)<input data-cfg="place" value="${esc(CFG.place)}"></label>
   <label>رمز القفل<input data-cfg="lock" inputmode="numeric" maxlength="6" value="${esc(CFG.lock)}"></label>
   <label>مؤقت المرحلة 1 (ثانية)<input data-cfg="t1" type="number" min="30" step="15" value="${CFG.t1}"></label>
@@ -453,7 +453,7 @@ function cfgHTML(){
  ${L.length<P.length?'<p style="color:var(--red);font-weight:700;margin-top:8px">عدد الحروف أقل من عدد الرسائل. اختر هوية أطول.</p>':''}</div></div>`;
 }
 function editorHTML(){
- return `<div class="card"><div class="row" style="justify-content:space-between"><h2>رسائل الثعلب</h2><div class="row"><button data-act2="addpz">إضافة رسالة</button><button class="gh sm" data-act2="resetpz">استرجاع الافتراضي</button></div></div>
+ return `<div class="card"><div class="row" style="justify-content:space-between"><h2>رسائل الذئب</h2><div class="row"><button data-act2="addpz">إضافة رسالة</button><button class="gh sm" data-act2="resetpz">استرجاع الافتراضي</button></div></div>
  <p class="mut" style="margin-top:6px">العبارة هي الجواب. اكتبها قصيرة (2–4 كلمات). المنصة تتسامح مع الهمزات والتاء المربوطة وخطأ بسيط.</p>
  ${P.map((p,i)=>pzHTML(p,i)).join('')}</div>`;
 }
@@ -523,7 +523,7 @@ function renderHostFinale(){
  const f=S.finale;
  app.innerHTML=headerHTML()+`<main class="wrap"><div class="paper" style="display:grid;gap:18px;text-align:center;padding:32px">
   <div class="row" style="justify-content:space-between"><span class="tele">FINAL INTERCEPT · DAWN</span><span class="stamp">الذروة</span></div>
-  <h1 style="font-size:44px">من هو الثعلب؟</h1><p style="font-size:20px">رتّبوا حروف الخزنة على جوالاتكم واكشفوا هويته، ثم اعثروا عليه وافتحوا الصندوق.</p>
+  <h1 style="font-size:44px">من هو الذئب؟</h1><p style="font-size:20px">رتّبوا حروف الخزنة على جوالاتكم واكشفوا هويته، ثم اعثروا عليه وافتحوا الصندوق.</p>
   <span class="timer" id="timer" style="margin:auto">00:00</span>
   ${f.intel?`<p class="mut">ورقة استخبارات لـ ${esc(S.teams[f.intel.t].name)}: حرفين في مكانهم الصحيح.</p>`:''}
  </div>
@@ -537,8 +537,8 @@ function renderFinal(host){
  const mem=t?S.roster.filter(r=>r.t===w).map(r=>esc(r.n)).join(' · '):'';
  const d=new Date();const ds=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
  app.innerHTML=(host?headerHTML():'')+`<main class="wrap"><div class="paper cert"><span class="stamp big">سري للغاية</span>
-  <span class="tele">BSD · OPERATION FOX · CLOSED</span>
-  <h1>الثعلب انكشف</h1><p style="font-size:20px">الوثيقة استُعيدت بواسطة</p>
+  <span class="tele">BSD · OPERATION WOLF · CLOSED</span>
+  <h1>الذئب انكشف</h1><p style="font-size:20px">الوثيقة استُعيدت بواسطة</p>
   <h1 style="font-size:56px;justify-self:center;padding:0 12px;border-bottom:6px solid ${t?t.color:'transparent'}">${t?esc(t.name):''}</h1>
   <p style="font-size:18px">${mem}</p>
   <p class="mut">النقاط: ${S.teams.map(x=>`${esc(x.name)} ${x.score}`).join(' — ')}</p>
@@ -603,8 +603,8 @@ function renderPlayer(){
  pScreen='play';renderPPlay(t,head);
 }
 function renderJoin(){
- app.innerHTML=`<div class="ph"><section class="hero" style="grid-template-columns:1fr"><div class="bgm">${MUS['ث']+MUS['ع']+MUS['ل']+MUS['ب']}</div>
- <span class="stamp" style="position:relative;justify-self:start">سري للغاية</span><h1 style="position:relative">عملية الثعلب</h1><p class="mut" style="position:relative">قسم BSD، 1942. سجّل اسمك وانضم لوحدة التنصّت.</p></section>
+ app.innerHTML=`<div class="ph"><section class="hero" style="grid-template-columns:1fr"><div class="bgm">${MUS['ذ']+MUS['ي']+MUS['ب']}</div>
+ <span class="stamp" style="position:relative;justify-self:start">سري للغاية</span><h1 style="position:relative">عملية الذئب</h1><p class="mut" style="position:relative">قسم BSD، 1942. سجّل اسمك وانضم لوحدة التنصّت.</p></section>
  <form id="jf" class="card" style="display:grid;gap:12px"><label>اسمك<input id="jn" maxlength="30" required autocomplete="name" placeholder="مثلاً: سارة" value="${esc(ls.get('shifra-name')||'')}"></label><button class="pri">انضم</button></form>
  ${canEdit?'<a href="#host" style="text-align:center">فتح شاشة المضيف</a>':''}</div>`;
 }
@@ -649,10 +649,10 @@ function renderPFinale(t,head){
  const used=new Set(arr.slots.filter(x=>x!=null));
  let k=0;const slotsH=f.wl.map(len=>'<div class="sw">'+Array.from({length:len},()=>{const s=k++;const id=arr.slots[s];return `<button class="slot ${fixed[s]!=null?'fx':''}" data-slot="${s}" aria-label="خانة ${s+1}">${id!=null?esc(tm.letters[id].c):''}</button>`}).join('')+'</div>').join('');
  const archive=`<div class="card"><h3 style="margin-bottom:8px">أرشيف الرسائل المفكوكة</h3><div class="archive">${S.log.map(x=>`<div><span>${x.i+1}</span><b>${esc(x.clue)}</b></div>`).join('')||'<p class="mut">فاضي</p>'}</div></div>`;
- if(found){app.innerHTML=`<div class="ph">${head}<div class="paper" style="text-align:center;display:grid;gap:12px;padding:26px"><span class="stamp" style="justify-self:center">تم الكشف</span><p>الثعلب هو</p><h1 style="font-size:40px">${esc(arr.slots.map(id=>id!=null?tm.letters[id].c:'').join(''))}</h1><p class="kufi" style="font-size:22px">اعثروا عليه قبل الفجر! افتحوا الصندوق برمز القفل من الرسالة الأخيرة.</p></div>${archive}</div>`;return}
+ if(found){app.innerHTML=`<div class="ph">${head}<div class="paper" style="text-align:center;display:grid;gap:12px;padding:26px"><span class="stamp" style="justify-self:center">تم الكشف</span><p>الذئب هو</p><h1 style="font-size:40px">${esc(arr.slots.map(id=>id!=null?tm.letters[id].c:'').join(''))}</h1><p class="kufi" style="font-size:22px">اعثروا عليه قبل الفجر! افتحوا الصندوق برمز القفل من الرسالة الأخيرة.</p></div>${archive}</div>`;return}
  app.innerHTML=`<div class="ph">${head}
   <div class="paper" style="display:grid;gap:14px;padding:18px"><div class="row" style="justify-content:space-between"><span class="tele">DAWN</span><span class="stamp">الذروة</span></div>
-   <h2>من هو الثعلب؟</h2><p>اضغط الحرف عشان تحطه في أول خانة فاضية، واضغط الخانة عشان ترجّعه.</p>
+   <h2>من هو الذئب؟</h2><p>اضغط الحرف عشان تحطه في أول خانة فاضية، واضغط الخانة عشان ترجّعه.</p>
    ${f.intel&&f.intel.t===t?'<div class="keyflag">ورقة استخبارات: حرفين مثبتين في مكانهم الصحيح</div>':''}
    <div class="slots">${slotsH}</div>
    <div class="tiles">${tiles.map(l=>{const lock=l.lk&&!unlocked;return `<button class="tile ${used.has(l.id)?'used':''}" data-tile="${l.id}" ${used.has(l.id)||lock?'disabled':''}>${lock?'?':esc(l.c)}</button>`}).join('')}</div>
@@ -719,7 +719,7 @@ function fireDB(){
   collection(p){const r=root.child(p);return{onSnapshot(n,e){const h=s=>{const docs=[];s.forEach(c=>{docs.push(snap(c))});n({docs,size:docs.length,empty:!docs.length})};r.on('value',h,x=>e&&e({code:'unavailable',message:String(x)}));return()=>r.off('value',h)}}}}
 }
 function localDB(){
- const K='fox-local-db';const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
+ const K='wolf-local-db';const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
  const subs=new Set();const emit=()=>subs.forEach(f=>f());addEventListener('storage',e=>{if(e.key===K)emit()});
  const get=p=>p.split('/').reduce((o,k)=>o==null?o:o[k],load());
  const put=(p,v)=>{const o=load();const ks=p.split('/');let c=o;ks.slice(0,-1).forEach(k=>{c=c[k]=c[k]||{}});if(v===undefined)delete c[ks[ks.length-1]];else c[ks[ks.length-1]]=clean(v);localStorage.setItem(K,JSON.stringify(o));setTimeout(emit)};

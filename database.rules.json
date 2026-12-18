@@ -1,6 +1,6 @@
 {
   "rules": {
-    "fox": {
+    "wolf": {
       ".read": true,
       "game":    { ".write": true },
       "host":    { ".write": true },

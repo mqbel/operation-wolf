@@ -1,14 +1,12 @@
-// إعدادات Firebase (Realtime Database). انسخها من:
-// Firebase console > Project settings > Your apps > Web app > SDK setup and configuration
-// وخلّها null عشان تجرب محلياً بـ ?local
-window.FOX_FIREBASE = null;
-/* مثال:
+// إعدادات Firebase (Realtime Database) لمشروع operation-wolf.
+// apiKey في تطبيقات الويب مو سري؛ الحماية عن طريق قواعد database.rules.json.
 window.FOX_FIREBASE = {
-  apiKey: "...",
-  authDomain: "your-project.firebaseapp.com",
-  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
-  projectId: "your-project",
-  appId: "..."
+  apiKey: "AIzaSyBJPFBhOo-ryiRZc9IY9bdGJ89w3nWAUvY",
+  authDomain: "operation-wolf.firebaseapp.com",
+  databaseURL: "https://operation-wolf-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "operation-wolf",
+  storageBucket: "operation-wolf.firebasestorage.app",
+  messagingSenderId: "384444870543",
+  appId: "1:384444870543:web:a1057a5c4e40e4d473a5fa"
 };
-*/
-window.FOX_ROOT = "fox";
+window.FOX_ROOT = "wolf";
