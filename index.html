@@ -180,6 +180,9 @@ table.gk td{background:#020604;color:var(--grn)}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#020604;color:var(--grn);padding:10px 18px;border-radius:2px;z-index:9;font-weight:600;border:1px solid var(--grn);box-shadow:0 0 20px #3dff8f44}
 .hide{display:none!important}
+.leave{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:20px}
+.leave .card{max-width:420px;width:100%;display:grid;gap:14px;text-align:center;box-shadow:0 0 40px #3dff8f33}
+.leave button{width:100%;min-height:52px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#rain{display:none}}
 </style>
 </head>
@@ -198,7 +201,7 @@ const JOIN_URL=location.origin+location.pathname+(LOCAL?'?local':'');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app=$('#app');
-let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),2600)}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add("hide"),4500)}
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const now=()=>Date.now();
 const fmt=s=>`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
@@ -277,10 +280,13 @@ const DEFAULT_PUZZLES=[
  {type:'keyboard',mode:'shared',shift:0,points:120,clue:'الخط القديم يحمينا',hint:'جهاز على مكتبك كل يوم'},
  {type:'musnad',mode:'split',shift:0,points:150,clue:lockClue(''),hint:'خط مملكة سبأ'}
 ];
-const DEFAULT_CFG={word:'الحارس الليلي',place:'مكتب الاستقبال',lock:'',t1:150,t2:240};
+const DEFAULT_CFG={word:'الحارس الليلي',place:'مكتب الاستقبال',lock:'',t1:150,t2:240,unit:'BSD',base:'محطة اعتراض سرية تحت الأرض'};
 const COLORS=['#ff2d55','#38bdf8','#ffd23d','#b48cff'];
 const TEAM_NAMES=['وحدة الصقر','وحدة الفهد','وحدة النمر','وحدة العقاب'];
-const BRIEF='إلى: قسم BSD — سري للغاية\n\nالجاسوس المعروف باسم «الذئب» سرق وثيقة الحلفاء وخبّأها.\nسيرسل الليلة 8 رسائل مشفرة إلى قيادته، وكل رسالة تحمل حروفاً من هويته الحقيقية.\nاعترضوا رسائله، حدّدوا نوع التشفير، وفكّوه.\nاكشفوا هوية الذئب واعثروا عليه قبل الفجر.\n\n— القيادة العليا، 1942';
+const UNIT=()=>(S&&S.unit)||CFG.unit||'BSD';const BASE=()=>(S&&S.base)||CFG.base||DEFAULT_CFG.base;
+const BRIEF_T='إلى: قسم {U} — سري للغاية\n\nالجاسوس المعروف باسم «الذئب» سرق وثيقة الحلفاء وخبّأها.\nسيرسل الليلة 8 رسائل مشفرة إلى قيادته، وكل رسالة تحمل حروفاً من هويته الحقيقية.\nاعترضوا رسائله، حدّدوا نوع التشفير، وفكّوه.\nاكشفوا هوية الذئب واعثروا عليه قبل الفجر.\n\n— القيادة العليا، 1942';
+const BRIEF=()=>BRIEF_T.replace('{U}',UNIT());
+const INTRO=()=>['> تشغيل نظام الاعتراض… تم','> التاريخ: ليلة 14 أكتوبر 1942','> العالم يحترق. الحرب العالمية الثانية في عامها الرابع،','  والأثير مليان رسائل مشفرة بين الجواسيس وقياداتهم.','> الموقع: '+BASE(),'> الوحدة: قسم '+UNIT()+'، وحدة اعتراض الإشارات وفك الشفرات','> الحالة: جميع الأجهزة تعمل. الترددات مفتوحة.','> تنبيه: برقية عاجلة من القيادة العليا…'].join('\n');
 const STAGES=i=>i<3?'المرحلة 1: الاعتراض':i<7?'المرحلة 2: التصعيد':'الذروة';
 
 /* ---------- قاعدة البيانات ---------- */
@@ -299,7 +305,7 @@ let P=ls.get('fox-puzzles')||DEFAULT_PUZZLES.map(x=>({...x}));
 let CFG=Object.assign({},DEFAULT_CFG,ls.get('fox-cfg')||{});
 let players=[],hostTab='lobby',drawing=false;
 let wq=Promise.resolve();
-function save(){const snap=JSON.parse(JSON.stringify(S));wq=wq.then(()=>db.doc('game/state').set(snap)).catch(e=>toast('تعذّر الحفظ: '+(e&&e.code||'')))}
+function save(){if(S){S.unit=CFG.unit||'BSD';S.base=CFG.base||DEFAULT_CFG.base}const snap=JSON.parse(JSON.stringify(S));wq=wq.then(()=>db.doc('game/state').set(snap)).catch(e=>toast('تعذّر الحفظ: '+(e&&e.code||'')))}
 let pzT;function saveHost(){ls.set('fox-puzzles',P);ls.set('fox-cfg',CFG);clearTimeout(pzT);pzT=setTimeout(()=>{db&&db.doc('host/puzzles').set({list:P,cfg:CFG}).catch(()=>{})},900)}
 const newGid=()=>'g'+Math.random().toString(36).slice(2,8);
 function freshState(){return{v:2,gid:newGid(),phase:'lobby',teams:TEAM_NAMES.slice(0,2).map((n,i)=>({name:n,color:COLORS[i],score:0,letters:[]})),roster:[],idx:-1,total:0,round:null,log:[],finale:null,winner:null}}
@@ -352,7 +358,10 @@ function loadRound(i){
 }
 function logRound(){const r=S.round;if(!r||!r.started)return;if(!S.log.some(x=>x.i===S.idx))S.log.push({i:S.idx,type:P[S.idx].type,clue:P[S.idx].clue})}
 const hostActions={
+ intro(){S.phase='intro';save();renderHost()},
  brief(){S.phase='brief';save();renderHost()},
+ endop(){if(!confirmBox('إنهاء العملية والرجوع للتجهيز؟'))return;hostActions.again()},
+ restart(){if(!confirmBox('إعادة العملية من البداية؟'))return;hostActions.again();startGame()},
  go(){loadRound(0)},
  start(){const r=S.round;r.running=true;if(!r.started){r.started=true;staticNoise(1.4)}r.endsAt=now()+(r.left??r.dur*1000);save();renderHost()},
  pause(){const r=S.round;r.left=Math.max(0,r.endsAt-now());r.running=false;save();renderHost()},
@@ -391,21 +400,22 @@ function placeLate(){for(const pl of players){if(S.roster.some(r=>r.p===pl.p))co
 function moveP(p,t){const r=S.roster.find(x=>x.p===p);const pl=players.find(x=>x.p===p);if(t<0){S.roster=S.roster.filter(x=>x.p!==p)}else if(r)r.t=t;else if(pl)S.roster.push({p,n:pl.n,t});save();renderHost()}
 async function kick(p){S.roster=S.roster.filter(r=>r.p!==p);save();try{await db.doc('players/'+p).delete()}catch(e){}}
 async function clearAll(){if(!confirmBox('مسح كل اللاعبين؟'))return;for(const pl of players){try{await db.doc('players/'+pl.p).delete()}catch(e){}}S.roster=[];save();renderHost()}
-let confirmArm=null;function confirmBox(m){if(confirmArm===m){confirmArm=null;return true}confirmArm=m;toast(m+' اضغط مرة ثانية للتأكيد');setTimeout(()=>{if(confirmArm===m)confirmArm=null},3000);return false}
+let confirmArm=null;function confirmBox(m){if(confirmArm===m){confirmArm=null;return true}confirmArm=m;toast(m+' اضغط مرة ثانية للتأكيد');setTimeout(()=>{if(confirmArm===m)confirmArm=null},5000);return false}
 function setTeamCount(n){n=Math.max(1,Math.min(4,n));while(S.teams.length<n){const i=S.teams.length;S.teams.push({name:TEAM_NAMES[i],color:COLORS[i],score:0,letters:[]})}S.teams.length=n;S.roster.forEach(r=>{if(r.t>=n)r.t=-1});S.roster=S.roster.filter(r=>r.t>=0);save();renderHost()}
 function startGame(){
  if(P.length<1){toast('أضف رسالة وحدة على الأقل');return}
  for(let i=0;i<S.teams.length;i++)if(!teamSize(i)){toast(`${S.teams[i].name} ما فيها لاعبين. اسحب القرعة أو قلّل عدد الوحدات`);return}
  if(letters(CFG.word).length<P.length){toast('هوية الذئب لازم يكون عدد حروفها أكثر من عدد الرسائل');return}
- S.gid=newGid();S.teams.forEach(t=>{t.score=0;t.letters=[]});S.log=[];S.finale=null;S.winner=null;S.total=P.length;hostActions.brief();
+ S.gid=newGid();S.teams.forEach(t=>{t.score=0;t.letters=[]});S.log=[];S.finale=null;S.winner=null;S.total=P.length;hostActions.intro();
 }
 
 const logoHTML=()=>`<div class="logo"><span class="m">${MUS['ذ']+MUS['ي']+MUS['ب']}</span>عملية الذئب</div>`;
 function headerHTML(){
- return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الذئب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span><span class="tele">BSD · HOST</span></header>`;
+ return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الذئب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span>${S.phase!=='lobby'?'<button class="sm gh" data-act="restart">↻ من البداية</button><button class="sm" data-act="endop" style="border-color:var(--red);color:var(--red);text-shadow:none">■ إنهاء العملية</button>':''}<span class="tele">${esc(UNIT())} · HOST</span></header>`;
 }
 function renderHost(){
  if(!S)return;
+ if(S.phase==='intro')return renderIntro(true);
  if(S.phase==='brief')return renderBrief(true);
  if(S.phase==='play'&&S.round)return renderHostPlay();
  if(S.phase==='finale')return renderHostFinale();
@@ -417,7 +427,7 @@ function renderHost(){
 function lobbyHTML(){
  const inR=new Set(S.roster.map(r=>r.p));const late=players.filter(p=>!inR.has(p.p));
  return `<section class="hero"><div class="qr" id="qr"></div><div style="display:grid;gap:12px;position:relative">
-  <span class="stamp">سري للغاية</span><h1>قسم BSD: سجّلوا حضوركم</h1><p class="mut" style="font-size:18px">امسح الرمز بكاميرا الجوال واكتب اسمك.</p>
+  <span class="stamp">سري للغاية</span><h1>قسم ${esc(UNIT())}: سجّلوا حضوركم</h1><p class="mut" style="font-size:18px">امسح الرمز بكاميرا الجوال واكتب اسمك.</p>
   <span class="url">${esc(JOIN_URL)}</span>
   <div class="row"><b style="font:72px var(--px)">${players.length}</b><span class="mut">عميل انضم</span></div></div><div class="bgm">${MUS['ذ']+MUS['ي']+MUS['ب']}</div></section>
  <div class="grid2" style="margin-top:18px">
@@ -443,6 +453,8 @@ function cfgHTML(){
  return `<div class="card" style="display:grid;gap:16px"><h2>الذئب والجائزة</h2>
  <p class="mut">هذي البيانات تظهر لك أنت بس. اختر هوية (وظيفة أو لقب) تدل على مكان الصندوق.</p>
  <div class="set">
+  <label>اسم الوحدة/القطاع<input data-cfg="unit" maxlength="24" value="${esc(CFG.unit||'BSD')}"></label>
+  <label>مقر الوحدة (يظهر في المقدمة)<input data-cfg="base" maxlength="60" value="${esc(CFG.base||'')}"></label>
   <label>هوية الذئب الحقيقية<input data-cfg="word" value="${esc(CFG.word)}"></label>
   <label>مكان الصندوق (ملاحظة لك)<input data-cfg="place" value="${esc(CFG.place)}"></label>
   <label>رمز القفل (اختياري)<input data-cfg="lock" inputmode="numeric" maxlength="6" value="${esc(CFG.lock)}"></label>
@@ -479,11 +491,20 @@ function howHTML(){
 let briefShown='';
 function renderBrief(host){
  app.innerHTML=(host?headerHTML():'')+`<main class="${host?'wrap':'ph'}"><div class="brief"><div class="paper" style="display:grid;gap:16px;padding:30px">
-  <div class="row" style="justify-content:space-between"><span class="tele">TELEGRAM · 1942 · BSD</span><span class="stamp">سري للغاية</span></div>
+  <div class="row" style="justify-content:space-between"><span class="tele">TELEGRAM · 1942 · ${esc(UNIT())}</span><span class="stamp">سري للغاية</span></div>
   <p class="tx ${briefShown===S.gid?'':'typing'}" id="btx"></p></div>
   ${host?'<div class="row" style="justify-content:center"><button class="pri" data-act="go">ابدأ الاعتراض</button><button class="gh" data-act="back">رجوع</button></div>':'<p class="mut" style="text-align:center">بانتظار القيادة تبدأ الاعتراض…</p>'}</div></main>`;
- const el=$('#btx');if(briefShown===S.gid){el.textContent=BRIEF;return}
- briefShown=S.gid;let i=0;const tick=()=>{if(!document.body.contains(el))return;el.textContent=BRIEF.slice(0,++i);if(i<BRIEF.length)setTimeout(tick,28);else el.classList.remove('typing')};tick();
+ const el=$('#btx');if(briefShown===S.gid){el.textContent=BRIEF();return}
+ briefShown=S.gid;const BT=BRIEF();let i=0;const tick=()=>{if(!document.body.contains(el))return;el.textContent=BT.slice(0,++i);if(i<BT.length)setTimeout(tick,28);else el.classList.remove('typing')};tick();
+}
+let introShown='';
+function renderIntro(host){
+ app.innerHTML=(host?headerHTML():'')+`<main class="${host?'wrap':'ph'}"><div class="brief"><div class="card" style="display:grid;gap:14px;padding:28px;box-shadow:inset 0 0 60px #3dff8f22,0 0 30px #3dff8f22">
+  <div class="row" style="justify-content:space-between"><span class="glow" style="font:28px var(--px)">1942 // ${esc(UNIT())}</span><span class="stamp" style="border-color:var(--red);color:var(--red);mix-blend-mode:normal">سري للغاية</span></div>
+  <p class="tx glow ${introShown===S.gid?'':'typing'}" id="itx" style="color:var(--grn);text-shadow:0 0 8px #3dff8f88"></p></div>
+  ${host?'<div class="row" style="justify-content:center"><button class="pri" data-act="brief">افتح البرقية</button><button class="gh" data-act="back">رجوع</button></div>':'<p class="mut" style="text-align:center">بانتظار وصول البرقية…</p>'}</div></main>`;
+ const el=$('#itx');const T=INTRO();if(introShown===S.gid){el.textContent=T;return}
+ introShown=S.gid;staticNoise(.8);let i=0;const tick=()=>{if(!document.body.contains(el))return;el.textContent=T.slice(0,++i);if(i<T.length)setTimeout(tick,T[i-1]==='\n'?380:32);else el.classList.remove('typing')};tick();
 }
 let animKey='';
 function renderHostPlay(){
@@ -538,7 +559,7 @@ function renderFinal(host){
  const mem=t?S.roster.filter(r=>r.t===w).map(r=>esc(r.n)).join(' · '):'';
  const d=new Date();const ds=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
  app.innerHTML=(host?headerHTML():'')+`<main class="wrap"><div class="paper cert"><span class="stamp big">سري للغاية</span>
-  <span class="tele">BSD · OPERATION WOLF · CLOSED</span>
+  <span class="tele">${esc(UNIT())} · OPERATION WOLF · CLOSED</span>
   <h1>الذئب انكشف</h1><p style="font-size:20px">الوثيقة استُعيدت بواسطة</p>
   <h1 style="font-size:56px;justify-self:center;padding:0 12px;border-bottom:6px solid ${t?t.color:'transparent'}">${t?esc(t.name):''}</h1>
   <p style="font-size:18px">${mem}</p>
@@ -581,7 +602,7 @@ app.addEventListener('change',e=>{
 app.addEventListener('input',e=>{
  const t=e.target;if(!isHost()||!S)return;
  if(t.dataset.cfg){const k=t.dataset.cfg;CFG[k]=(k==='t1'||k==='t2')?Math.max(30,+t.value||150):t.value;
-  if(k==='lock'&&P.length){const last=P[P.length-1];if(!last.clue||norm(last.clue).startsWith('رمز القفل')||last.clue===NOLOCK)last.clue=lockClue(t.value)}saveHost();return}
+  if(k==='lock'&&P.length){const last=P[P.length-1];if(!last.clue||norm(last.clue).startsWith('رمز القفل')||last.clue===NOLOCK)last.clue=lockClue(t.value)}saveHost();if(k==='unit'||k==='base')save();return}
  const pz=t.closest&&t.closest('.pz');if(!pz||!t.dataset.f)return;
  const i=+pz.dataset.i;const f=t.dataset.f;P[i][f]=(f==='points'||f==='shift')?+t.value:t.value;saveHost();
  const pv=document.querySelector(`[data-prev="${i}"]`);if(pv)pv.innerHTML=cipherHTML(encode(P[i]),P[i].type,()=>true,'sm');
@@ -597,6 +618,7 @@ function renderPlayer(){
  const mates=t>=0?S.roster.filter(r=>r.t===t).map(r=>r.n):[];
  const head=team?`<div class="pteam" style="--c:${team.color}"><div><h2>${esc(team.name)}</h2><p style="font-size:13px;opacity:.9">${mates.map(esc).join('، ')}</p></div><b style="font:40px var(--px)">${team.score}</b></div>`:'';
  if(!S||S.phase==='lobby'){pScreen='wait';app.innerHTML=`<div class="ph">${logoHTML()}<p>العميل <b>${esc(me.n)}</b>، تم تسجيلك.</p>${head||'<div class="card"><p class="kufi" style="font-size:22px">بانتظار القرعة…</p></div>'}${team?'<p class="kufi" style="font-size:20px;text-align:center">بانتظار أوامر القيادة</p>':''}<button class="gh sm" data-pact="rename">تغيير الاسم</button>${canEdit?'<a href="#host" style="text-align:center">فتح شاشة المضيف</a>':''}</div>`;return}
+ if(S.phase==='intro'){pScreen='intro';return renderIntro(false)}
  if(S.phase==='brief'){pScreen='brief';return renderBrief(false)}
  if(S.phase==='final'){pScreen='final';return renderFinal(false)}
  if(t<0){app.innerHTML='<div class="ph"><div class="card"><p class="kufi" style="font-size:22px">العملية بدأت. اطلب من المضيف يضيفك لوحدة.</p></div></div>';return}
@@ -605,7 +627,7 @@ function renderPlayer(){
 }
 function renderJoin(){
  app.innerHTML=`<div class="ph"><section class="hero" style="grid-template-columns:1fr"><div class="bgm">${MUS['ذ']+MUS['ي']+MUS['ب']}</div>
- <span class="stamp" style="position:relative;justify-self:start">سري للغاية</span><h1 style="position:relative">عملية الذئب</h1><p class="mut" style="position:relative">قسم BSD، 1942. سجّل اسمك وانضم لوحدة التنصّت.</p></section>
+ <span class="stamp" style="position:relative;justify-self:start">سري للغاية</span><h1 style="position:relative">عملية الذئب</h1><p class="mut" style="position:relative">قسم ${esc(UNIT())}، 1942. سجّل اسمك وانضم لوحدة التنصّت.</p></section>
  <form id="jf" class="card" style="display:grid;gap:12px"><label>اسمك<input id="jn" maxlength="30" required autocomplete="name" placeholder="مثلاً: سارة" value="${esc(ls.get('shifra-name')||'')}"></label><button class="pri">انضم</button></form>
  ${canEdit?'<a href="#host" style="text-align:center">فتح شاشة المضيف</a>':''}</div>`;
 }
@@ -747,7 +769,7 @@ function startPlayer(){
  renderPlayer();
  const to=setTimeout(()=>{if(!stateReady){stateReady=true;renderPlayer()}},10000);
  db.doc('game/state').onSnapshot(s=>{clearTimeout(to);const d=s.exists?s.data():null;S=d&&d.v===2?fixS(d):null;stateReady=true;
-  if(S&&S.phase==='brief'&&pScreen==='brief')return;
+  if(S&&((S.phase==='brief'&&pScreen==='brief')||(S.phase==='intro'&&pScreen==='intro')))return;
   const ai=$('#ai');const typing=ai&&document.activeElement===ai;const keep=ai?ai.value:'';
   renderPlayer();
   const ni=$('#ai');if(ni&&keep){ni.value=keep;if(typing)ni.focus()}},()=>{stateReady=true;renderPlayer()});
@@ -763,6 +785,25 @@ window.addEventListener('hashchange',()=>{if(db)route()});
   cx.font=fs+'px "Noto Sans Old South Arabian","ArabicPixel",monospace';
   cols.forEach((y,i)=>{const c=CH[Math.random()*CH.length|0];cx.fillStyle=Math.random()<.04?'#ff2d55':(Math.random()<.1?'#c9ffe0':'#3dff8f');cx.fillText(c,i*fs,y*fs);cols[i]=y*fs>cv.height&&Math.random()>.975?0:y+1})};
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(draw)}
+/* منع الخروج بالرجوع */
+let leaving=false,guardOn=false,lastHash=location.hash;
+function leaveBox(step){
+ let el=document.getElementById('leave');if(!el){el=document.createElement('div');el.id='leave';el.className='leave';document.body.appendChild(el)}
+ el.innerHTML=step===2?`<div class="card"><h3>متأكد تبي تطلع؟</h3><p class="mut">تقدر ترجع بنفس الرابط، وبتلقى اسمك ووحدتك محفوظة.</p><button class="pri" data-lv="exit">إيه، اطلع</button><button data-lv="stay">لا، ارجع للعبة</button></div>`
+  :`<div class="card"><h3>وين رايح يا عميل؟</h3><p class="mut">العملية شغالة. اختر:</p><button class="pri" data-lv="stay">ارجع للعبة</button><button class="gh" data-lv="ask">اطلع من المنصة</button></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;const v=b.dataset.lv;const el=document.getElementById('leave');
+ if(v==='stay'){el&&el.remove();return}
+ if(v==='ask'){leaveBox(2);return}
+ if(v==='exit'){leaving=true;el&&el.remove();history.go(-2);setTimeout(()=>{if(document.visibilityState==='visible')history.back()},400)}},true);
+function guardBack(){if(guardOn)return;guardOn=true;history.pushState({wolf:1},'',location.href)}
+addEventListener('popstate',()=>{
+ if(leaving)return;
+ if(location.hash!==lastHash){lastHash=location.hash;if(guardOn)history.pushState({wolf:1},'',location.href);return}
+ history.pushState({wolf:1},'',location.href);leaveBox(1)});
+addEventListener('hashchange',()=>{lastHash=location.hash});
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,guardBack,{once:true,capture:true}));
+addEventListener('beforeunload',e=>{if(leaving||(!me&&!isHost()))return;e.preventDefault();e.returnValue=''});
 boot();
 }
 </script>
