@@ -180,6 +180,13 @@ table.gk td{background:#020604;color:var(--grn)}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#020604;color:var(--grn);padding:10px 18px;border-radius:2px;z-index:9;font-weight:600;border:1px solid var(--grn);box-shadow:0 0 20px #3dff8f44}
 .hide{display:none!important}
+.scr .hostonly,.scr .top .tabs,.scr .top button,.scr .top a,.scr .ctrl,.scr [data-act],.scr [data-act2],.scr select,.scr .x,.scr .ans,.scr [data-adj],.scr [data-kick],.scr [data-move]{display:none!important}
+.scr .top .tele{font-size:16px}
+#fsbtn{position:fixed;bottom:18px;left:18px;z-index:15;display:flex;gap:8px;align-items:center;padding:12px 18px;font:18px var(--px);background:#020604e6;color:var(--grn);border:1px solid var(--grn);box-shadow:0 0 18px #3dff8f44;cursor:pointer;transition:opacity .4s}
+#fsbtn.idle{opacity:0;pointer-events:none}
+.scr.idle,.scr.idle *{cursor:none!important}
+.scr .team h3{font:24px var(--px);color:var(--c);padding:6px 0}
+.top a.scrlink{color:var(--grn);font-size:14px;border:1px solid var(--line);padding:6px 10px;text-decoration:none}
 .trn{display:grid;gap:16px}
 .trn .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .trn .st{border:1px solid var(--grn);padding:16px;display:grid;gap:6px;background:#3dff8f0d;box-shadow:inset 0 0 20px #3dff8f14}
@@ -330,6 +337,7 @@ const STAGES=i=>i<3?'المرحلة 1: الاعتراض':i<7?'المرحلة 2: 
 /* ---------- قاعدة البيانات ---------- */
 let db=null,canEdit=null;
 const isHost=()=>location.hash==='#host';
+const isScreen=()=>location.hash==='#screen';
 let pid=LOCAL?sessionStorage.getItem('wolf-pid'):ls.get('wolf-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);if(LOCAL)try{sessionStorage.setItem('wolf-pid',pid)}catch(e){}else ls.set('wolf-pid',pid)}
 let S=null,stateReady=false;
 
@@ -453,7 +461,7 @@ function startGame(){
 
 const logoHTML=()=>`<div class="logo"><span class="m">${MUS['ذ']+MUS['ي']+MUS['ب']}</span>عملية الذئب</div>`;
 function headerHTML(){
- return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الذئب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span>${S.phase!=='lobby'?'<button class="sm gh" data-act="restart">↻ من البداية</button><button class="sm" data-act="endop" style="border-color:var(--red);color:var(--red);text-shadow:none">■ إنهاء العملية</button>':''}<button class="sm gh" data-act2="mute" aria-label="الصوت">${muted?'🔇 الصوت':'🔊 الصوت'}</button><span class="tele">${esc(UNIT())} · HOST</span></header>`;
+ return `<header class="top">${logoHTML()}<nav class="tabs">${S.phase==='lobby'?[['lobby','اللاعبون والفرق'],['edit',`الرسائل (${P.length})`],['cfg','الذئب والجائزة'],['how','أنواع الشفرات']].map(([k,v])=>`<button data-tab="${k}" class="${hostTab===k?'on':''}">${v}</button>`).join(''):''}</nav><span class="sp"></span>${S.phase!=='lobby'?'<button class="sm gh" data-act="restart">↻ من البداية</button><button class="sm" data-act="endop" style="border-color:var(--red);color:var(--red);text-shadow:none">■ إنهاء العملية</button>':''}<a class="scrlink" href="#screen" target="_blank" rel="noopener">شاشة الجمهور ↗</a><button class="sm gh" data-act2="mute" aria-label="الصوت">${muted?'🔇 الصوت':'🔊 الصوت'}</button><span class="tele">${esc(UNIT())} · ${isScreen()?'LIVE':'HOST'}</span></header>`;
 }
 function renderHost(){
  if(!S)return;
@@ -482,12 +490,57 @@ function lobbyHTML(){
   <div class="card" style="display:grid;gap:14px;align-content:start"><h3>القرعة والبدء</h3>
    <label style="max-width:220px">عدد الوحدات<select id="tc">${[1,2,3,4].map(n=>`<option ${n===S.teams.length?'selected':''}>${n}</option>`).join('')}</select></label>
    <p class="mut">${players.length} عميل في ${S.teams.length} ${S.teams.length>2?'وحدات':S.teams.length===2?'وحدتين':'وحدة'}. ${P.length} رسائل، تقريباً ${Math.round((4+3*(CFG.t1/60+.7)+(P.length-3)*(CFG.t2/60+.7)+15))} دقيقة.</p>
-   <p class="mut">هوية الذئب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ${CFG.lock?` ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b>`:''}</p>
+   <p class="mut hostonly">هوية الذئب: <b>${esc(CFG.word)}</b> ← المكان: <b>${esc(CFG.place)}</b> ${CFG.lock?` ← القفل: <b style="direction:ltr;display:inline-block">${esc(CFG.lock)}</b>`:''}</p>
    <div class="row"><button class="pri" data-act2="draw" ${drawing?'disabled':''}>اسحب القرعة</button><button data-act2="startgame" ${drawing?'disabled':''}>ابدأ العملية</button></div>
   </div>
  </div>
  <div id="drawbox" class="drawbox" aria-live="polite"></div>
  <div class="teams" id="teams">${teamsHTML()}</div>`;
+}
+function screenLobbyHTML(){
+ return `<section class="hero"><div class="qr" id="qr"></div><div style="display:grid;gap:12px;position:relative">
+  <span class="stamp">سري للغاية</span><h1>قسم ${esc(UNIT())}: سجّلوا حضوركم</h1><p class="mut" style="font-size:20px">امسح الرمز بكاميرا الجوال واكتب اسمك.</p>
+  <span class="url">${esc(JOIN_URL)}</span>
+  <div class="row"><b style="font:84px var(--px)">${players.length}</b><span class="mut" style="font-size:20px">عميل انضم</span></div></div><div class="bgm">${MUS['ذ']+MUS['ي']+MUS['ب']}</div></section>
+ <div class="card" style="margin-top:18px;display:grid;gap:14px"><h3>العملاء المنضمون</h3><div class="chips">${players.map(pl=>{const r=S.roster.find(x=>x.p===pl.p);const t=r?r.t:-1;return `<span class="pchip" style="font-size:18px"><span class="dot" style="background:${t>=0?S.teams[t].color:'#bbb'}"></span>${esc(pl.n)}</span>`}).join('')||'<span class="mut">بانتظار أول عميل…</span>'}</div></div>
+ ${S.roster.length?`<div class="teams">${S.teams.map((t,i)=>`<div class="team" style="--c:${t.color}"><h3>${esc(t.name)}</h3><ul>${S.roster.filter(r=>r.t===i).map(r=>`<li>${esc(r.n)}</li>`).join('')}</ul></div>`).join('')}</div>`:''}`;
+}
+function renderScreen(){
+ if(!S||S.phase==='lobby'){const keep=S;if(!S)S=freshState();app.innerHTML=headerHTML()+`<main class="wrap">${screenLobbyHTML()}</main>`;drawQR();S=keep;return}
+ renderHost();
+}
+let scrKey='';
+function startScreen(){
+ document.body.classList.add('scr');hostTab='lobby';
+ db.doc('host/puzzles').onSnapshot(pz=>{if(pz.exists){const x=pz.data();if(Array.isArray(x.list)&&x.list.length&&x.cfg){P=JSON.parse(JSON.stringify(x.list));CFG=Object.assign({},DEFAULT_CFG,x.cfg)}}},()=>{});
+ db.collection('players').onSnapshot(s=>{players=s.docs.map(d=>({p:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));if(!S||S.phase==='lobby')renderScreen()},()=>{});
+ let lastPhase='';
+ db.doc('game/state').onSnapshot(s=>{const d=s.exists?s.data():null;S=d&&d.v===2?fixS(d):null;stateReady=true;
+  const ph=S?S.phase+(S.phase==='train'?S.ts:''):'';
+  if(S&&(S.phase==='intro'||S.phase==='brief')&&ph===lastPhase)return;lastPhase=ph;
+  const r=S&&S.round;const k=r&&r.started?S.gid+S.idx:'';
+  if(k&&k!==scrKey){scrKey=k;staticNoise(1.4);if(P[S.idx]&&P[S.idx].type==='morse')setTimeout(()=>playMorse(r.cw.map(w=>w.split(' '))),1700)}
+  renderScreen()},()=>{});
+ setInterval(screenTick,250);
+ renderScreen();fsInit();
+}
+function screenTick(){
+ if(!S)return;
+ if(S.phase==='finale'){const el=$('#timer');if(el&&S.finale)el.textContent=fmt(Math.floor((now()-S.finale.at)/1000));return}
+ if(S.phase!=='play'||!S.round)return;const r=S.round;
+ const left=r.running?Math.max(0,r.endsAt-now()):(r.left??r.dur*1000);
+ if(r.running&&!r.revealed&&P[S.idx]&&P[S.idx].type==='morse'&&morseUntil&&Date.now()>morseUntil+20000&&r.solved.length<S.teams.length){morseUntil=Date.now()+99999;playMorse(r.cw.map(w=>w.split(' ')))}
+ const el=$('#timer');if(el){const s=Math.ceil(left/1000);if(s!==lastSec){if(r.running&&s<=10&&s>0)beep(s<=3?1320:990,.06);lastSec=s;el.textContent=fmt(s);el.classList.toggle('low',s<=20);const b=$('#tbar');if(b)b.style.width=(100*left/(r.dur*1000))+'%'}}
+}
+function fsInit(){
+ if(document.getElementById('fsbtn'))return;
+ const b=document.createElement('button');b.id='fsbtn';document.body.appendChild(b);
+ const lbl=()=>{b.textContent=document.fullscreenElement?'✕ خروج من ملء الشاشة':'⛶ ملء الشاشة'};lbl();
+ b.onclick=()=>{try{ac().resume()}catch(e){}if(document.fullscreenElement)document.exitFullscreen();else (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement).catch(()=>toast('المتصفح رفض ملء الشاشة، اضغط F11'))};
+ document.addEventListener('fullscreenchange',lbl);
+ let it;const wake=()=>{b.classList.remove('idle');document.body.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>{b.classList.add('idle');document.body.classList.add('idle')},3000)};
+ ['mousemove','pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,wake));wake();
+ addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')b.click()});
 }
 function teamsHTML(){return S.teams.map((t,i)=>`<div class="team" style="--c:${t.color}"><input data-tname="${i}" value="${esc(t.name)}" aria-label="اسم الوحدة"><ul>${S.roster.filter(r=>r.t===i).map(r=>`<li>${esc(r.n)}</li>`).join('')}</ul></div>`).join('')}
 function renderTeams(){const el=$('#teams');if(el)el.innerHTML=teamsHTML()}
@@ -629,7 +682,7 @@ function renderHostFinale(){
  <div class="tgrid" style="margin-top:18px">${S.teams.map((t,i)=>{const fd=f.found.find(x=>x.t===i);return `<div class="unit" style="--c:${t.color}"><div class="row" style="justify-content:space-between"><span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span></div>
   <div class="step ${fd?'done':''}">${fd?`كشفوا الهوية بعد ${fmt(Math.floor(fd.ms/1000))}${f.found[0].t===i?' (أولاً)':''}`:'يرتّبون الحروف…'}</div>
   <button class="pri" data-act="win" data-t="${i}">${esc(t.name)} أحضرت الوثيقة</button></div>`}).join('')}</div>
- <p class="mut" style="text-align:center;margin-top:14px">الهوية: ${esc(CFG.word)} · المكان: ${esc(CFG.place)}${CFG.lock?' · القفل: '+esc(CFG.lock):''} (تظهر لك بس)</p></main>`;
+ <p class="mut hostonly" style="text-align:center;margin-top:14px">الهوية: ${esc(CFG.word)} · المكان: ${esc(CFG.place)}${CFG.lock?' · القفل: '+esc(CFG.lock):''} (تظهر لك بس)</p></main>`;
 }
 function renderFinal(host){
  const w=S.winner;const t=w!=null?S.teams[w]:null;
@@ -840,6 +893,7 @@ async function boot(){
 }
 let started=null;
 function route(){
+ if(isScreen()){if(started!=='screen'){started='screen';startScreen()}else renderScreen();return}
  if(isHost()){
   if(started!=='host'){started='host';startHost()}else renderHost();return}
  if(started!=='player'){started='player';startPlayer()}else renderPlayer();
